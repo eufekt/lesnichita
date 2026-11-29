@@ -1,5 +1,8 @@
 :root {
   color-scheme: light;
+  --border: 1px solid #ddd;
+  --muted: #595959; /* 7:1 on white, passes WCAG AAA */
+  --edge: 5px;
 }
 
 * {
@@ -8,91 +11,286 @@
   box-sizing: border-box;
 }
 
+html {
+  height: 100%;
+}
+
 body {
+  min-height: 100%;
+  display: flex;
   font-family: Helvetica, Arial, sans-serif;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.25;
   color: #000;
   background: #fff;
+  padding: var(--edge);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: url("/assets/bg.webp") center / cover no-repeat;
+  pointer-events: none;
+}
+
+.layout {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  width: 100%;
+  background: #fff;
+  align-items: stretch;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  border-right: var(--border);
+}
+
+.sidebar > * {
   padding: 1rem;
 }
 
-h1 {
-  font-size: 1rem;
-  font-weight: 400;
+.sidebar > *:last-child {
+  flex: 1;
 }
 
-nav ul,
-main ul {
-  list-style: none;
-  margin-top: 1rem;
+.sidebar > a.home {
+  display: block;
+  width: fit-content;
 }
 
-main {
-  margin-top: 1rem;
-}
-
-main section + section {
-  margin-top: 1.5rem;
-}
-
+h1,
 h2 {
   font-size: 1rem;
   font-weight: 400;
 }
 
-.subtitle {
-  margin-left: 0.5rem;
+.sidebar nav ul {
+  list-style: none;
+}
+
+.sidebar nav li + li {
+  margin-top: 0.25rem;
 }
 
 a {
+  position: relative;
   color: #000;
+  text-decoration: none;
+}
+
+/* Running text on project pages keeps an underline, since it has no row to signal a link. */
+.project a:not(.image-link) {
   text-decoration: underline;
 }
 
-a:hover {
-  background: #000;
-  color: #fff;
+a:focus-visible {
+  outline: none;
+}
+
+/* Hover and selected: two thin, tall ellipses, tilted in opposite directions. */
+a::before,
+a::after {
+  content: "";
+  position: absolute;
+  /* Scales with the link's own box, so a wrapped title is circled as a whole. */
+  inset: calc(-0.25em - 16%);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.project a:not(.image-link):hover {
+  text-decoration: none;
+}
+
+a:hover::before,
+a:hover::after,
+a:focus-visible::before,
+a:focus-visible::after,
+.project-row:hover .project-title a::before,
+.project-row:hover .project-title a::after,
+.project-row:focus-within .project-title a::before,
+.project-row:focus-within .project-title a::after,
+.sidebar nav.categories a[aria-current="true"]::before,
+.sidebar nav.categories a[aria-current="true"]::after {
+  opacity: 1;
+}
+
+a:hover::before,
+a:focus-visible::before,
+.project-row:hover .project-title a::before,
+.project-row:focus-within .project-title a::before,
+.sidebar nav.categories a[aria-current="true"]::before {
+  transform: rotate(-4deg);
+}
+
+a:hover::after,
+a:focus-visible::after,
+.project-row:hover .project-title a::after,
+.project-row:focus-within .project-title a::after,
+.sidebar nav.categories a[aria-current="true"]::after {
+  transform: rotate(4deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a::before,
+  a::after {
+    transition: none;
+  }
 }
 
 a.home {
   text-decoration: none;
 }
 
-main li + li {
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.category {
+  --indent: 2.5rem;
+  border-bottom: var(--border);
+}
+
+.category:last-child {
+  border-bottom: none;
+}
+
+.category h2 {
+  color: var(--muted);
+  padding: 0.75rem 1rem;
+}
+
+/* Rows are indented into the category column. */
+.project-list {
+  list-style: none;
+  margin-left: var(--indent);
+  padding-bottom: 1rem;
+}
+
+.project-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9rem minmax(10rem, 14rem) minmax(0, 1fr);
+  grid-template-areas: "preview title desc";
+  align-items: stretch;
+}
+
+.project-row + .project-row {
   margin-top: 1rem;
 }
 
-.project-description,
-.project-tags {
-  max-width: 40rem;
-  margin-top: 0.25rem;
+.project-title {
+  grid-area: title;
+  padding: 0 1rem;
+}
+
+/* One box, so a wrapped title is circled as a whole rather than per line. */
+.project-title a {
+  display: inline-block;
+}
+
+.project-desc {
+  grid-area: desc;
+  padding: 0 1rem;
+  color: var(--muted);
+}
+
+.project-preview {
+  grid-area: preview;
+}
+
+.preview-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+}
+
+.preview-link::before,
+.project a.image-link::before,
+.project a.image-link::after {
+  content: none;
+}
+
+/* The preview link stretches over the whole row, so the row is one click target. */
+.preview-link {
+  position: static;
+}
+
+.project-row .preview-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+}
+
+.preview-box {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 6.75rem;
+  background: #e6e6e6;
+  overflow: hidden;
+}
+
+.preview-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Project detail pages */
+
+.project {
+  padding: 1.25rem;
 }
 
 .project > * + * {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.project-meta {
+  color: var(--muted);
+}
+
+.project-description,
+.project-tags,
+.project-body {
+  max-width: 40rem;
 }
 
 .project .images {
+  list-style: none;
   margin-top: 1.5rem;
 }
 
-.project-thumb {
-  display: block;
-  width: 18rem;
-  max-width: 100%;
-  height: auto;
-  margin-bottom: 0.5rem;
-}
-
-[data-projects] a.image-link {
-  display: inline-block;
-  max-width: 100%;
+.project .images li + li {
+  margin-top: 1.25rem;
 }
 
 .project a.image-link {
   display: block;
   max-width: 48rem;
+  text-decoration: none;
 }
 
 .meta-image,
@@ -101,13 +299,95 @@ main li + li {
   width: 100%;
   max-width: 48rem;
   height: auto;
+  background: #e6e6e6;
+  border: var(--border);
 }
 
-a.image-link {
-  text-decoration: none;
+@media (max-width: 52rem) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    border-right: none;
+    border-bottom: var(--border);
+  }
+
+  .sidebar > *:last-child {
+    flex: none;
+  }
+
+  .bio {
+    max-width: 34rem;
+  }
+
+  .sidebar nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .sidebar nav li + li {
+    margin-top: 0;
+  }
 }
 
-a.image-link:hover {
-  background: transparent;
-  color: inherit;
+@media (max-width: 38rem) {
+  .category {
+    --indent: 1rem;
+  }
+
+  .project-row {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-areas:
+      "preview title"
+      "preview desc";
+  }
+
+  .project-title {
+    padding: 0 0.75rem;
+  }
+
+  .project-desc {
+    padding: 0 0.75rem;
+  }
+
+  .preview-box {
+    min-height: 5.25rem;
+  }
+}
+
+/* Link arrows: ↗ opens another site in a new tab, → opens a detail page here. */
+.arrow {
+  display: inline-block;
+  margin-left: 0.3em;
+  font-size: 0.75em;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.project-row:hover .arrow--in {
+  transform: translateX(2px);
+}
+
+a:hover .arrow--out,
+.project-row:hover .arrow--out {
+  transform: translate(1px, -1px);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
 }

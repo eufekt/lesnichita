@@ -1,10 +1,37 @@
 [
   {
+    "slug": "aregif",
+    "title": "aregif",
+    "category": "tools",
+    "description": "are.na channel to gif",
+    "url": "https://aregif.nichihariton.workers.dev/",
+    "external": true,
+    "thumb": "/assets/thumbs/aregif.webp"
+  },
+  {
+    "slug": "layers",
+    "title": "layers",
+    "category": "tools",
+    "description": "image synthesizer",
+    "url": "https://layer-extract.pages.dev",
+    "meta_image": "https://d2w9rnfcy7mm78.cloudfront.net/50470215/original_7012d113d1cbe81f3c1f6a1dc73b0822.png?1789516227"
+  },
+  {
+    "slug": "mixer",
+    "title": "mixer",
+    "category": "tools",
+    "description": "audio mixer",
+    "url": "https://mixer-redux.nichihariton.workers.dev/",
+    "thumb": "/assets/thumbs/mixer.webp"
+  },
+  {
     "slug": "a-la-recherche-des-textures",
     "title": "à la recherche des textures",
+    "category": "photography",
     "date": "2021",
     "description": "Captures de vidéos à la place des nations sur l'île notre dame Montréal quebec.",
     "tags": [],
+    "thumb": "/assets/thumbs/a-la-recherche-des-textures.webp",
     "meta_image": "https://www.are.na/block/10298222",
     "arena_channel": "https://www.are.na/la-src/a-la-recherche-de-textures"
   }

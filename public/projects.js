@@ -1,5 +1,6 @@
 // Projects are described in /projects.json.
-// Are.na's public API (https://www.are.na/developers/explore) supplies images:
+// Thumbnails prefer local pre-optimized assets (`thumb`) for instant loading,
+// falling back to Are.na's public API when only `meta_image` is provided.
 //   GET https://api.are.na/v3/blocks/:id
 //   GET https://api.are.na/v3/channels/:slug/contents
 // No token is required for public channels. Channel order follows Are.na's
@@ -22,6 +23,20 @@
       if (child) node.appendChild(child);
     });
     return node;
+  }
+
+  // Arrows tell the two kinds of link apart: ↗ leaves the site in a new tab, → opens a detail page here.
+  // U+FE0E keeps ↗ a plain glyph, since some phones draw it as an emoji.
+  function arrow(kind) {
+    return h("span", {
+      class: "arrow arrow--" + kind,
+      "aria-hidden": "true",
+      text: kind === "out" ? "\u2197\uFE0E" : "\u2192"
+    });
+  }
+
+  function newTabHint() {
+    return h("span", { class: "visually-hidden", text: " (opens in a new tab)" });
   }
 
   function fetchJson(url) {
@@ -73,6 +88,14 @@
     }
   }
 
+  function displayHost(value) {
+    try {
+      return new URL(value).host;
+    } catch (e) {
+      return value;
+    }
+  }
+
   function isGif(image) {
     return image.content_type === "image/gif" || /\.gif(\?|#|$)/i.test(image.src || "");
   }
@@ -114,39 +137,147 @@
     img.decoding = "async";
   }
 
-  function renderHome(section, projects) {
-    var list = h("ul");
+  function groupByCategory(projects) {
+    var order = [];
+    var buckets = {};
     projects.forEach(function (project) {
       if (!project || !project.slug || !project.title) return;
-      var href = "/projects/" + encodeURIComponent(project.slug) + "/";
-      var line = h("p", { class: "project-line" });
-      line.appendChild(h("a", { href: href, text: project.title }));
-      if (project.date) {
-        line.appendChild(h("span", { class: "subtitle", text: String(project.date) }));
+      var category = project.category || "other";
+      if (!buckets[category]) {
+        buckets[category] = [];
+        order.push(category);
       }
-      var item = h("li", null, [line]);
-      if (project.description) {
-        item.appendChild(h("p", { class: "project-description", text: project.description }));
-      }
-      if (project.tags && project.tags.length) {
-        item.appendChild(h("p", { class: "project-tags", text: project.tags.join(", ") }));
-      }
-      list.appendChild(item);
-
-      resolveMetaImage(project.meta_image, "small").then(function (chosen) {
-        if (!chosen) return;
-        var img = h("img", { class: "project-thumb", alt: "" });
-        chosen.alt = "";
-        applyImage(img, chosen);
-        var thumb = h("a", {
-          class: "image-link",
-          href: href,
-          "aria-label": project.title
-        }, [img]);
-        item.insertBefore(thumb, line);
-      }).catch(function () {});
+      buckets[category].push(project);
     });
-    section.appendChild(list);
+    return order.map(function (name) {
+      return { name: name, items: buckets[name] };
+    });
+  }
+
+  function buildPreviewImg(chosen, index) {
+    var img = h("img", { class: "preview-img", alt: "" });
+    chosen.alt = "";
+    applyImage(img, chosen);
+    if (index < 3) {
+      img.setAttribute("fetchpriority", "high");
+    } else if (index >= 6) {
+      img.loading = "lazy";
+    }
+    return img;
+  }
+
+  function categoryFromSearch(categories) {
+    try {
+      var value = new URLSearchParams(location.search).get("category");
+      if (!value) return null;
+      return categories.indexOf(value) !== -1 ? value : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function renderCategories(nav, categories, activeCategory, onSelect) {
+    nav.textContent = "";
+    var list = h("ul");
+    var entries = [{ label: "all", value: null, href: "/" }].concat(
+      categories.map(function (name) {
+        return {
+          label: name,
+          value: name,
+          href: "/?category=" + encodeURIComponent(name)
+        };
+      })
+    );
+
+    entries.forEach(function (entry) {
+      var isActive = activeCategory === entry.value;
+      var link = h("a", {
+        href: entry.href,
+        text: entry.label,
+        "aria-current": isActive ? "true" : null
+      });
+      if (onSelect) {
+        link.addEventListener("click", function (event) {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+          }
+          event.preventDefault();
+          onSelect(entry.value, entry.href);
+        });
+      }
+      list.appendChild(h("li", null, [link]));
+    });
+
+    nav.appendChild(list);
+  }
+
+  function renderHome(root, projects, activeCategory) {
+    root.textContent = "";
+    var groups = groupByCategory(projects);
+    if (activeCategory) {
+      groups = groups.filter(function (group) {
+        return group.name === activeCategory;
+      });
+    }
+    var rowIndex = 0;
+
+    groups.forEach(function (group) {
+      var headingId = "cat-" + group.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      var list = h("ul", { class: "project-list" });
+
+      group.items.forEach(function (project) {
+        var idx = rowIndex;
+        rowIndex += 1;
+        var external = !!(project.external && project.url);
+        var href = external ? project.url : "/projects/" + encodeURIComponent(project.slug) + "/";
+        var newTab = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+        var desc = project.short_description || project.description || "";
+        var box = h("span", { class: "preview-box" });
+
+        if (project.thumb) {
+          box.appendChild(buildPreviewImg({ src: project.thumb }, idx));
+        } else if (project.meta_image) {
+          resolveMetaImage(project.meta_image, "small").then(function (chosen) {
+            if (!chosen) return;
+            box.appendChild(buildPreviewImg(chosen, idx));
+          }).catch(function () {});
+        }
+
+        var row = h("li", { class: "project-row" }, [
+          h("div", { class: "project-preview" }, [
+            h("a", {
+              class: "preview-link",
+              href: href,
+              target: newTab.target,
+              rel: newTab.rel,
+              tabindex: "-1",
+              "aria-hidden": "true"
+            }, [box])
+          ]),
+          h("div", { class: "project-title" }, [
+            h("a", {
+              href: href,
+              target: newTab.target,
+              rel: newTab.rel,
+              text: project.title
+            }, [arrow(external ? "out" : "in"), external ? newTabHint() : null])
+          ]),
+          h("div", { class: "project-desc", text: desc })
+        ]);
+
+        list.appendChild(row);
+      });
+
+      var section = h("section", {
+        class: "category",
+        "aria-labelledby": headingId
+      }, [
+        h("h2", { id: headingId, text: group.name }),
+        list
+      ]);
+
+      root.appendChild(section);
+    });
   }
 
   function imageItem(block, chosen) {
@@ -187,26 +318,49 @@
       return;
     }
 
-    document.title = project.title + " — Nichita Hariton";
+    document.title = project.title + " - Nichita Hariton";
     var description = document.querySelector('meta[name="description"]');
     if (description && project.description) {
       description.setAttribute("content", project.description);
     }
 
     root.appendChild(h("h1", { text: project.title }));
-    if (project.date) {
-      root.appendChild(h("p", { class: "project-date", text: String(project.date) }));
+
+    var metaParts = [];
+    if (project.category) metaParts.push(project.category);
+    if (project.date) metaParts.push(String(project.date));
+    if (metaParts.length) {
+      root.appendChild(h("p", { class: "project-meta", text: metaParts.join(", ") }));
     }
+
     if (project.description) {
       root.appendChild(h("p", { class: "project-description", text: project.description }));
     }
+
+    if (project.body) {
+      var paragraphs = Array.isArray(project.body) ? project.body : [project.body];
+      paragraphs.forEach(function (para) {
+        if (para) root.appendChild(h("p", { class: "project-body", text: para }));
+      });
+    }
+
+    if (project.url) {
+      root.appendChild(h("p", { class: "project-link" }, [
+        h("a", {
+          href: project.url,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: displayHost(project.url)
+        }, [arrow("out"), newTabHint()])
+      ]));
+    }
+
     if (project.tags && project.tags.length) {
       root.appendChild(h("p", { class: "project-tags", text: project.tags.join(", ") }));
     }
 
-    var metaSlot = null;
     if (project.meta_image) {
-      metaSlot = h("div", { class: "meta-slot" });
+      var metaSlot = h("div", { class: "meta-slot" });
       root.appendChild(metaSlot);
       resolveMetaImage(project.meta_image, "large").then(function (chosen) {
         if (!chosen) {
@@ -230,7 +384,12 @@
 
     if (project.arena_channel) {
       root.appendChild(h("p", null, [
-        h("a", { href: project.arena_channel, text: "are.na" })
+        h("a", {
+          href: project.arena_channel,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: "are.na"
+        }, [arrow("out"), newTabHint()])
       ]));
     }
 
@@ -270,10 +429,30 @@
   function start() {
     var section = document.querySelector("[data-projects]");
     var page = document.querySelector("[data-project-page]");
-    if (!section && !page) return;
+    var categoriesNav = document.querySelector("[data-categories]");
+    if (!section && !page && !categoriesNav) return;
 
     loadProjects().then(function (projects) {
-      if (section) renderHome(section, projects);
+      var categories = groupByCategory(projects).map(function (group) {
+        return group.name;
+      });
+
+      if (section) {
+        function syncHome() {
+          var active = categoryFromSearch(categories);
+          renderHome(section, projects, active);
+          if (categoriesNav) {
+            renderCategories(categoriesNav, categories, active, function (next, href) {
+              if (next === active) return;
+              history.pushState(null, "", href);
+              syncHome();
+            });
+          }
+        }
+        syncHome();
+        window.addEventListener("popstate", syncHome);
+      }
+
       if (!page) return;
       var slug = slugFromPath();
       var project = null;
@@ -282,6 +461,10 @@
           project = projects[i];
           break;
         }
+      }
+      if (categoriesNav) {
+        var currentCategory = project ? (project.category || "other") : undefined;
+        renderCategories(categoriesNav, categories, currentCategory, null);
       }
       renderProject(page, project);
     }).catch(function () {
