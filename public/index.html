@@ -4,54 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nichita Hariton</title>
-  <meta name="description" content="Nichita Hariton — links and work.">
+  <meta name="description" content="Nichita Hariton - developer who likes to build things in the browser and outside of it.">
   <link rel="canonical" href="https://lesnichita.info/">
   <meta property="og:title" content="Nichita Hariton">
-  <meta property="og:description" content="Nichita Hariton — links and work.">
+  <meta property="og:description" content="Nichita Hariton - developer who likes to build things in the browser and outside of it.">
   <meta property="og:url" content="https://lesnichita.info/">
   <meta property="og:type" content="website">
+  <link rel="preload" href="/projects.json" as="fetch" crossorigin>
+  <link rel="preload" href="/assets/thumbs/a-la-recherche-des-textures.webp" as="image">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <h1>Nichita Hariton</h1>
-    <nav aria-label="Social links">
-      <ul>
-        <li><a href="https://www.are.na/la-src/blocks" rel="me">are.na</a></li>
-        <li><a href="https://www.instagram.com/lesnichita/" rel="me">instagram</a></li>
-      </ul>
-    </nav>
-  </header>
-  <main>
-    <section aria-labelledby="work-heading" data-projects>
-      <h2 id="work-heading">work</h2>
-      <noscript>
+  <div class="layout">
+    <header class="sidebar">
+      <h1>Nichita Hariton</h1>
+      <p class="bio">Developer who likes to build things in the browser and outside of it.</p>
+      <nav aria-label="Links">
         <ul>
-          <li>
-            <a href="/projects/a-la-recherche-des-textures/">à la recherche des textures</a>
-            <span class="subtitle">2021</span>
-          </li>
+          <li><a href="https://www.are.na/la-src/blocks" rel="me noopener noreferrer" target="_blank">are.na<span class="arrow arrow--out" aria-hidden="true">&#8599;&#xFE0E;</span><span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a href="https://www.instagram.com/lesnichita/" rel="me noopener noreferrer" target="_blank">instagram<span class="arrow arrow--out" aria-hidden="true">&#8599;&#xFE0E;</span><span class="visually-hidden"> (opens in a new tab)</span></a></li>
         </ul>
+      </nav>
+      <nav class="categories" aria-label="Categories" data-categories>
+        <noscript>
+          <ul>
+            <li><a href="/">all</a></li>
+            <li><a href="/?category=tools">tools</a></li>
+            <li><a href="/?category=photography">photography</a></li>
+          </ul>
+        </noscript>
+      </nav>
+    </header>
+    <main data-projects>
+      <noscript>
+        <section class="category" aria-labelledby="cat-tools">
+          <h2 id="cat-tools">tools</h2>
+          <ul class="project-list">
+            <li class="project-row">
+              <div class="project-preview">
+                <a class="preview-link" href="https://aregif.nichihariton.workers.dev/" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><span class="preview-box"></span></a>
+              </div>
+              <div class="project-title"><a href="https://aregif.nichihariton.workers.dev/" target="_blank" rel="noopener noreferrer">aregif<span class="arrow arrow--out" aria-hidden="true">&#8599;&#xFE0E;</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
+              <div class="project-desc">are.na channel to gif</div>
+            </li>
+            <li class="project-row">
+              <div class="project-preview">
+                <a class="preview-link" href="/projects/layers/" tabindex="-1" aria-hidden="true"><span class="preview-box"></span></a>
+              </div>
+              <div class="project-title"><a href="/projects/layers/">layers<span class="arrow arrow--in" aria-hidden="true">&#8594;</span></a></div>
+              <div class="project-desc">image synthesizer</div>
+            </li>
+            <li class="project-row">
+              <div class="project-preview">
+                <a class="preview-link" href="/projects/mixer/" tabindex="-1" aria-hidden="true"><span class="preview-box"></span></a>
+              </div>
+              <div class="project-title"><a href="/projects/mixer/">mixer<span class="arrow arrow--in" aria-hidden="true">&#8594;</span></a></div>
+              <div class="project-desc">audio mixer</div>
+            </li>
+          </ul>
+        </section>
+        <section class="category" aria-labelledby="cat-photography">
+          <h2 id="cat-photography">photography</h2>
+          <ul class="project-list">
+            <li class="project-row">
+              <div class="project-preview">
+                <a class="preview-link" href="/projects/a-la-recherche-des-textures/" tabindex="-1" aria-hidden="true">
+                  <span class="preview-box"><img class="preview-img" src="/assets/thumbs/a-la-recherche-des-textures.webp" alt=""></span>
+                </a>
+              </div>
+              <div class="project-title"><a href="/projects/a-la-recherche-des-textures/">à la recherche des textures<span class="arrow arrow--in" aria-hidden="true">&#8594;</span></a></div>
+              <div class="project-desc">Captures de vidéos à la place des nations sur l'île notre dame Montréal quebec.</div>
+            </li>
+          </ul>
+        </section>
       </noscript>
-    </section>
-    <section aria-labelledby="tools-heading">
-      <h2 id="tools-heading">tools</h2>
-      <ul>
-        <li>
-          <a href="https://aregif.nichihariton.workers.dev/">aregif</a>
-          <span class="subtitle">are.na channel to gif</span>
-        </li>
-        <li>
-          <a href="https://layer-extract.pages.dev">layers</a>
-          <span class="subtitle">image synthesizer</span>
-        </li>
-        <li>
-          <a href="https://mixer-redux.nichihariton.workers.dev/">mixer</a>
-          <span class="subtitle">audio mixer</span>
-        </li>
-      </ul>
-    </section>
-  </main>
+    </main>
+  </div>
   <script src="/projects.js"></script>
 </body>
 </html>
