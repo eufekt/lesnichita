@@ -211,6 +211,8 @@
     });
 
     nav.appendChild(list);
+    var current = list.querySelector('a[aria-current="true"]');
+    if (current) tiltRings(current);
   }
 
   function renderHome(root, projects, activeCategory) {
@@ -588,8 +590,31 @@
     });
   }
 
+  // Hover rings: pick the tilt that moves the ends of the two ellipses the same distance on every link.
+  var RING_SHIFT = 3; // px
+  var RING_SIDE = 0.9; // em, matches the inset of a::before in style.css
+
+  function tiltRings(link) {
+    var half = link.offsetWidth / 2 + RING_SIDE * parseFloat(getComputedStyle(link).fontSize);
+    link.style.setProperty("--tilt", Math.asin(Math.min(1, RING_SHIFT / half)) + "rad");
+  }
+
+  function startRings() {
+    // Measured on hover or focus, so it holds after a resize. A project row rings its title.
+    function onEnter(event) {
+      var target = event.target;
+      if (!target.closest) return;
+      var row = target.closest(".project-row");
+      var link = row ? row.querySelector(".project-title a") : target.closest("a");
+      if (link) tiltRings(link);
+    }
+    document.addEventListener("pointerover", onEnter);
+    document.addEventListener("focusin", onEnter);
+  }
+
   function start() {
     startBackdrop();
+    startRings();
 
     var section = document.querySelector("[data-projects]");
     var page = document.querySelector("[data-project-page]");

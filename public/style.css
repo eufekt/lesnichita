@@ -120,13 +120,15 @@ a:focus-visible {
   outline: none;
 }
 
-/* Hover and selected: two thin, tall ellipses, tilted in opposite directions. */
+/* Hover and selected: two thin ellipses, tilted in opposite directions.
+   Every link gets the same room at its sides and the same gap between the two lines.
+   projects.js sets --tilt from the link's width, since a fixed angle spreads long words wider. */
 a::before,
 a::after {
   content: "";
   position: absolute;
-  /* Scales with the link's own box, so a wrapped title is circled as a whole. */
-  inset: calc(-0.25em - 16%);
+  /* The height scales with the link's own box, so a wrapped title is circled as a whole. */
+  inset: -40% -0.9em;
   border: 1px solid currentColor;
   border-radius: 50%;
   pointer-events: none;
@@ -156,7 +158,7 @@ a:focus-visible::before,
 .project-row:hover .project-title a::before,
 .project-row:focus-within .project-title a::before,
 .sidebar nav.categories a[aria-current="true"]::before {
-  transform: rotate(-4deg);
+  transform: rotate(calc(-1 * var(--tilt, 4deg)));
 }
 
 a:hover::after,
@@ -164,7 +166,7 @@ a:focus-visible::after,
 .project-row:hover .project-title a::after,
 .project-row:focus-within .project-title a::after,
 .sidebar nav.categories a[aria-current="true"]::after {
-  transform: rotate(4deg);
+  transform: rotate(var(--tilt, 4deg));
 }
 
 @media (prefers-reduced-motion: reduce) {
