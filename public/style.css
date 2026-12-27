@@ -465,9 +465,9 @@ a:hover .arrow--out,
   outline: none;
 }
 
-.corner:hover polygon,
+/* Keyboard focus tints the flap; the border stays the same in every state. */
 .corner:focus-visible polygon {
-  stroke-width: 4;
+  fill: #ddd;
 }
 
 .backdrop-caption {
