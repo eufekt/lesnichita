@@ -3,7 +3,7 @@
   --border: 1px solid #ddd;
   --muted: #595959; /* 7:1 on white, passes WCAG AAA */
   --edge: 5px;
-  --corner: 2.25rem;
+  --corner: 1.5rem;
 }
 
 * {
