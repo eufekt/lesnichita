@@ -20,7 +20,12 @@
     "slug": "mixer",
     "title": "mixer",
     "category": "tools",
-    "description": "audio mixer",
+    "short_description": "a decade of web music links, streamed from source",
+    "description": "A collection of all the web music links I've brought together in the last decade: web radios, gems, rare finds, playlists and so on.",
+    "body": [
+      "Mixer lets you stream them directly from the source. There is a lot of ambient work that is good for listening at the computer.",
+      "This is mostly how I listen to music today."
+    ],
     "url": "https://mixer-redux.nichihariton.workers.dev/",
     "thumb": "/assets/thumbs/mixer.webp"
   },
