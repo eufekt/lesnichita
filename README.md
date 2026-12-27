@@ -30,6 +30,12 @@ Are.na is read in the browser from the public API, with no token. Docs: [https:/
 
 To add a project, add an object to `projects.json` and copy `public/projects/a-la-recherche-des-textures/index.html` to `public/projects/<slug>/index.html`. Set that file's `<title>`, description, and canonical URL. The page body is filled from the catalog.
 
+## Background picture
+
+Every page load shows a random image from the Are.na channel set as `BACKDROP_CHANNEL` in `public/projects.js`. New images in the channel are picked up without a deploy. If Are.na cannot be reached, `public/assets/bg.webp` is shown instead.
+
+The triangle in the top right corner opens the picture: drag to explore what does not fit the window, and follow the title to its Are.na block. The triangle or Escape goes back to the page.
+
 ## Deploy manually
 
 ```sh

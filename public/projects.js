@@ -8,6 +8,8 @@
 
 (function () {
   var API = "https://api.are.na/v3";
+  var BACKDROP_CHANNEL = "https://www.are.na/la-src/rt-66zg54zmfqs";
+  var BACKDROP_FALLBACK = "/assets/bg.webp";
 
   function h(tag, props, children) {
     var node = document.createElement(tag);
@@ -426,7 +428,168 @@
     });
   }
 
+  // Background picture: a random image block from BACKDROP_CHANNEL on every page load.
+
+  function randomItem(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function lastBackdrop(id) {
+    try {
+      if (id) localStorage.setItem("backdrop", id);
+      return localStorage.getItem("backdrop");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function randomBlock(slug) {
+    function pageAt(n) {
+      return fetchJson(API + "/channels/" + encodeURIComponent(slug) +
+        "/contents?per=100&sort=position_desc&page=" + n);
+    }
+    function pick(body) {
+      var blocks = (body.data || []).filter(function (block) {
+        return block && block.state !== "failed" && block.image && block.image.src;
+      });
+      // Skip the picture shown last time, so a reload always changes it.
+      var last = lastBackdrop();
+      var fresh = blocks.filter(function (block) {
+        return String(block.id) !== last;
+      });
+      return randomItem(fresh.length ? fresh : blocks) || null;
+    }
+    return pageAt(1).then(function (first) {
+      // Draw over the whole channel, so blocks on a short last page are not favoured.
+      var total = (first.meta && first.meta.total_count) || 0;
+      var page = Math.floor(Math.random() * total / 100) + 1;
+      if (page === 1) return pick(first);
+      return pageAt(page).then(pick).then(function (block) {
+        return block || pick(first);
+      }, function () {
+        return pick(first);
+      });
+    });
+  }
+
+  function startBackdrop() {
+    var root = document.documentElement;
+    var SVG = "http://www.w3.org/2000/svg";
+    var img = h("img", { alt: "", draggable: "false" });
+    var pane = h("div", { class: "backdrop", "aria-hidden": "true" }, [img]);
+    var corner = h("button", { class: "corner", type: "button" });
+    var caption = h("p", { class: "backdrop-caption", hidden: "" });
+    var hasCaption = false;
+    // Centre of the visible part, as a fraction of the picture.
+    var centre = { x: 0.5, y: 0.5 };
+
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("aria-hidden", "true");
+    var triangle = document.createElementNS(SVG, "polygon");
+    triangle.setAttribute("points", "0,0 100,0 100,100");
+    svg.appendChild(triangle);
+    corner.appendChild(svg);
+
+    function isOpen() {
+      return root.classList.contains("backdrop-open");
+    }
+
+    function place() {
+      pane.scrollLeft = centre.x * pane.scrollWidth - pane.clientWidth / 2;
+      pane.scrollTop = centre.y * pane.scrollHeight - pane.clientHeight / 2;
+    }
+
+    function setOpen(open) {
+      root.classList.toggle("backdrop-open", open);
+      corner.setAttribute("aria-label", open ? "Back to the page" : "View the background picture");
+      caption.hidden = !open || !hasCaption;
+      if (open) {
+        pane.removeAttribute("aria-hidden");
+        pane.setAttribute("role", "region");
+        pane.setAttribute("aria-label", "Background picture");
+        pane.tabIndex = 0;
+      } else {
+        pane.setAttribute("aria-hidden", "true");
+        pane.removeAttribute("tabindex");
+      }
+    }
+
+    function show(chosen, block) {
+      img.onload = function () {
+        pane.style.setProperty("--ratio", img.naturalWidth / img.naturalHeight);
+        place();
+        if (!block) return;
+        lastBackdrop(String(block.id));
+        img.alt = (block.image && block.image.alt_text) || block.title || "";
+        caption.appendChild(h("a", {
+          href: "https://www.are.na/block/" + block.id,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          text: block.title || "untitled"
+        }, [arrow("out"), newTabHint()]));
+        hasCaption = true;
+        caption.hidden = !isOpen();
+      };
+      img.onerror = block ? function () {
+        img.removeAttribute("srcset");
+        show({ src: BACKDROP_FALLBACK }, null);
+      } : null;
+      if (chosen.srcset) img.srcset = chosen.srcset;
+      img.src = chosen.src;
+    }
+
+    corner.addEventListener("click", function () {
+      setOpen(!isOpen());
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && isOpen()) {
+        setOpen(false);
+        corner.focus();
+      }
+    });
+    window.addEventListener("resize", place);
+    pane.addEventListener("scroll", function () {
+      if (!isOpen()) return;
+      centre.x = (pane.scrollLeft + pane.clientWidth / 2) / pane.scrollWidth;
+      centre.y = (pane.scrollTop + pane.clientHeight / 2) / pane.scrollHeight;
+    });
+
+    // Touch already drags a scrolling box. Give the mouse the same.
+    var drag = null;
+    pane.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "mouse" || event.button !== 0 || !isOpen()) return;
+      drag = { x: event.clientX + pane.scrollLeft, y: event.clientY + pane.scrollTop };
+      pane.setPointerCapture(event.pointerId);
+      pane.classList.add("is-dragging");
+    });
+    pane.addEventListener("pointermove", function (event) {
+      if (!drag) return;
+      pane.scrollLeft = drag.x - event.clientX;
+      pane.scrollTop = drag.y - event.clientY;
+    });
+    pane.addEventListener("lostpointercapture", function () {
+      drag = null;
+      pane.classList.remove("is-dragging");
+    });
+
+    setOpen(false);
+    root.classList.add("has-backdrop");
+    document.body.insertBefore(pane, document.body.firstChild);
+    document.body.appendChild(corner);
+    document.body.appendChild(caption);
+
+    randomBlock(channelSlug(BACKDROP_CHANNEL)).then(function (block) {
+      if (!block) throw new Error("no images");
+      show(rendition(block.image, "large"), block);
+    }).catch(function () {
+      show({ src: BACKDROP_FALLBACK }, null);
+    });
+  }
+
   function start() {
+    startBackdrop();
+
     var section = document.querySelector("[data-projects]");
     var page = document.querySelector("[data-project-page]");
     var categoriesNav = document.querySelector("[data-categories]");
