@@ -3,6 +3,7 @@
   --border: 1px solid #ddd;
   --muted: #595959; /* 7:1 on white, passes WCAG AAA */
   --edge: 5px;
+  --corner: 1.5rem;
 }
 
 * {
@@ -26,13 +27,38 @@ body {
   padding: var(--edge);
 }
 
-body::before {
-  content: "";
+/* Without JavaScript there is no random picture, so show the local one. */
+@media (scripting: none) {
+  body {
+    background: url("/assets/bg.webp") center / cover no-repeat fixed;
+  }
+}
+
+/* The picture sits behind the page, sized to cover the window. Whatever does
+   not fit overflows, and can be dragged into view once the picture is open. */
+.backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: url("/assets/bg.webp") center / cover no-repeat;
-  pointer-events: none;
+  container-type: size;
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  background: #e6e6e6;
+}
+
+.backdrop::-webkit-scrollbar {
+  display: none;
+}
+
+.backdrop img {
+  display: block;
+  width: max(100cqw, 100cqh * var(--ratio, 1));
+  max-width: none;
+  height: auto;
+  aspect-ratio: var(--ratio, 1);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .layout {
@@ -395,4 +421,97 @@ a:hover .arrow--out,
   .arrow {
     transition: none;
   }
+}
+
+/* Folded corner: the page's top right corner is cut away, showing the picture,
+   and the triangle is the flap folded back over the page.
+   Clicking it hides the page and opens the picture. */
+.has-backdrop body {
+  position: relative;
+}
+
+.has-backdrop .layout {
+  /* The cut runs at 45 degrees, so its depth is the side length / sqrt(2).
+     The extra pixel hides under the flap's border. */
+  background: linear-gradient(225deg, transparent calc(var(--corner) * 0.7071 + 1px), #fff 0);
+}
+
+.corner {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  z-index: 2;
+  /* Larger than the triangle, so it stays easy to tap. */
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.corner svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--corner);
+  height: var(--corner);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.corner polygon {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 2; /* the outer half is clipped, leaving 1px */
+  vector-effect: non-scaling-stroke;
+}
+
+.corner:focus-visible {
+  outline: none;
+}
+
+/* Keyboard focus tints the flap; the border stays the same in every state. */
+.corner:focus-visible polygon {
+  fill: #ddd;
+}
+
+.backdrop-caption {
+  position: fixed;
+  left: var(--edge);
+  bottom: var(--edge);
+  z-index: 2;
+  max-width: min(40rem, calc(100% - 2 * var(--edge)));
+  padding: 0.75rem 1rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.backdrop-open {
+  overflow: hidden;
+}
+
+.backdrop-open .layout {
+  visibility: hidden;
+}
+
+.backdrop-open .backdrop {
+  overflow: auto;
+  cursor: grab;
+}
+
+.backdrop-open .backdrop:focus-visible {
+  outline: none;
+}
+
+.backdrop-open .backdrop.is-dragging {
+  cursor: grabbing;
+}
+
+.backdrop-open .corner {
+  position: fixed;
+}
+
+/* While the picture is open the flap flips over into the corner: the way back to the page. */
+.backdrop-open .corner svg {
+  transform: rotate(180deg);
 }
