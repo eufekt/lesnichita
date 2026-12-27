@@ -418,15 +418,17 @@ a:hover .arrow--out,
   }
 }
 
-/* Corner triangle: a cut in the white page that shows the picture behind it.
+/* Folded corner: the page's top right corner is cut away, showing the picture,
+   and the triangle is the flap folded back over the page.
    Clicking it hides the page and opens the picture. */
 .has-backdrop body {
   position: relative;
 }
 
 .has-backdrop .layout {
-  /* The cut runs at 45 degrees, so its depth is the side length / sqrt(2). */
-  background: linear-gradient(225deg, transparent calc(var(--corner) * 0.7071), #fff 0);
+  /* The cut runs at 45 degrees, so its depth is the side length / sqrt(2).
+     The extra pixel hides under the flap's border. */
+  background: linear-gradient(225deg, transparent calc(var(--corner) * 0.7071 + 1px), #fff 0);
 }
 
 .corner {
@@ -449,11 +451,11 @@ a:hover .arrow--out,
   right: 0;
   width: var(--corner);
   height: var(--corner);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
 }
 
 .corner polygon {
-  fill: transparent;
+  fill: #fff;
   stroke: #000;
   stroke-width: 2; /* the outer half is clipped, leaving 1px */
   vector-effect: non-scaling-stroke;
@@ -504,7 +506,7 @@ a:hover .arrow--out,
   position: fixed;
 }
 
-/* White while the picture is open: the way back to the page. */
-.backdrop-open .corner polygon {
-  fill: #fff;
+/* While the picture is open the flap flips over into the corner: the way back to the page. */
+.backdrop-open .corner svg {
+  transform: rotate(180deg);
 }

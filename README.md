@@ -34,7 +34,7 @@ To add a project, add an object to `projects.json` and copy `public/projects/a-l
 
 Every page load shows a random image from the Are.na channel set as `BACKDROP_CHANNEL` in `public/projects.js`. New images in the channel are picked up without a deploy. If Are.na cannot be reached, `public/assets/bg.webp` is shown instead.
 
-The triangle in the top right corner opens the picture: drag to explore what does not fit the window, and follow the title to its Are.na block. The triangle or Escape goes back to the page.
+The folded corner at the top right opens the picture: drag to explore what does not fit the window, and follow the title to its Are.na block. The corner or Escape goes back to the page.
 
 ## Deploy manually
 

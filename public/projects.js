@@ -488,7 +488,7 @@
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("aria-hidden", "true");
     var triangle = document.createElementNS(SVG, "polygon");
-    triangle.setAttribute("points", "0,0 100,0 100,100");
+    triangle.setAttribute("points", "0,0 100,100 0,100");
     svg.appendChild(triangle);
     corner.appendChild(svg);
 
