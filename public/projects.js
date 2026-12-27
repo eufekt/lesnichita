@@ -450,7 +450,8 @@
     }
     function pick(body) {
       var blocks = (body.data || []).filter(function (block) {
-        return block && block.state !== "failed" && block.image && block.image.src;
+        // Links and embeds carry an image too, but it is a page screenshot, not a picture.
+        return block && block.type === "Image" && block.state !== "failed" && block.image && block.image.src;
       });
       // Skip the picture shown last time, so a reload always changes it.
       var last = lastBackdrop();
