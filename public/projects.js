@@ -483,8 +483,6 @@
     var corner = h("button", { class: "corner", type: "button" });
     var caption = h("p", { class: "backdrop-caption", hidden: "" });
     var hasCaption = false;
-    // Centre of the visible part, as a fraction of the picture.
-    var centre = { x: 0.5, y: 0.5 };
 
     var svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 100 100");
@@ -498,13 +496,26 @@
       return root.classList.contains("backdrop-open");
     }
 
-    function place() {
-      pane.scrollLeft = centre.x * pane.scrollWidth - pane.clientWidth / 2;
-      pane.scrollTop = centre.y * pane.scrollHeight - pane.clientHeight / 2;
+    // Hand the visible part over between the still picture (a transform) and the
+    // open one (scroll offsets), so it does not jump when the page hides or returns.
+    function switchTo(open) {
+      var box = img.getBoundingClientRect();
+      root.classList.toggle("backdrop-open", open);
+      if (open) {
+        pane.scrollLeft = -box.left;
+        pane.scrollTop = -box.top;
+        return;
+      }
+      pane.scrollLeft = 0;
+      pane.scrollTop = 0;
+      [["--x", -box.left, box.width - pane.clientWidth], ["--y", -box.top, box.height - pane.clientHeight]].forEach(function (axis) {
+        var spare = axis[2];
+        pane.style.setProperty(axis[0], spare > 1 ? Math.min(1, Math.max(0, axis[1] / spare)) : 0.5);
+      });
     }
 
     function setOpen(open) {
-      root.classList.toggle("backdrop-open", open);
+      switchTo(open);
       corner.setAttribute("aria-label", open ? "Back to the page" : "View the background picture");
       caption.hidden = !open || !hasCaption;
       if (open) {
@@ -521,7 +532,10 @@
     function show(chosen, block) {
       img.onload = function () {
         pane.style.setProperty("--ratio", img.naturalWidth / img.naturalHeight);
-        place();
+        if (isOpen()) {
+          pane.scrollLeft = (pane.scrollWidth - pane.clientWidth) / 2;
+          pane.scrollTop = (pane.scrollHeight - pane.clientHeight) / 2;
+        }
         if (!block) return;
         lastBackdrop(String(block.id));
         img.alt = (block.image && block.image.alt_text) || block.title || "";
@@ -551,13 +565,6 @@
         corner.focus();
       }
     });
-    window.addEventListener("resize", place);
-    pane.addEventListener("scroll", function () {
-      if (!isOpen()) return;
-      centre.x = (pane.scrollLeft + pane.clientWidth / 2) / pane.scrollWidth;
-      centre.y = (pane.scrollTop + pane.clientHeight / 2) / pane.scrollHeight;
-    });
-
     // Touch already drags a scrolling box. Give the mouse the same.
     var drag = null;
     pane.addEventListener("pointerdown", function (event) {
@@ -576,9 +583,9 @@
       pane.classList.remove("is-dragging");
     });
 
-    setOpen(false);
     root.classList.add("has-backdrop");
     document.body.insertBefore(pane, document.body.firstChild);
+    setOpen(false);
     document.body.appendChild(corner);
     document.body.appendChild(caption);
 
